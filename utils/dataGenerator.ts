@@ -1,176 +1,176 @@
-import { faker } from "@faker-js/faker";
+import { faker } from '@faker-js/faker';
 
 export class RandomDataUtil {
-  static getFirstName(): string {
-    return faker.person.firstName();
-  }
+    static getFirstName(): string {
+        return faker.person.firstName();
+    }
 
-  static getLastName(): string {
-    return faker.person.lastName();
-  }
+    static getLastName(): string {
+        return faker.person.lastName();
+    }
 
-  static getFullName(): string {
-    return faker.person.fullName();
-  }
+    static getFullName(): string {
+        return faker.person.fullName();
+    }
 
-  static getEmail(): string {
-    return faker.internet.email();
-  }
+    static getEmail(): string {
+        return faker.internet.email();
+    }
 
-  static getPhoneNumber(): string {
-    return faker.phone.number();
-  }
+    static getPhoneNumber(): string {
+        return faker.phone.number();
+    }
 
-  static getUsername(): string {
-    return faker.internet.username();
-  }
+    static getUsername(): string {
+        return faker.internet.username();
+    }
 
-  static getPassword(length: number = 10): string {
-    return faker.internet.password({ length });
-  }
+    static getPassword(length: number = 10): string {
+        return faker.internet.password({ length });
+    }
 
-  static getCountry(): string {
-    return faker.location.country();
-  }
+    static getCountry(): string {
+        return faker.location.country();
+    }
 
-  static getState(): string {
-    return faker.location.state();
-  }
+    static getState(): string {
+        return faker.location.state();
+    }
 
-  static getCity(): string {
-    return faker.location.city();
-  }
+    static getCity(): string {
+        return faker.location.city();
+    }
 
-  static getStreet(): string {
-    return faker.location.street();
-  }
+    static getStreet(): string {
+        return faker.location.street();
+    }
 
-  static getStreetAddress(): string {
-    return faker.location.streetAddress();
-  }
+    static getStreetAddress(): string {
+        return faker.location.streetAddress();
+    }
 
-  static getZipCode(): string {
-    return faker.location.zipCode();
-  }
+    static getZipCode(): string {
+        return faker.location.zipCode();
+    }
 
-  static getLatitude(): string {
-    return faker.location.latitude().toString();
-  }
+    static getLatitude(): string {
+        return String(faker.location.latitude());
+    }
 
-  static getLongitude(): string {
-    return faker.location.longitude().toString();
-  }
+    static getLongitude(): string {
+        return String(faker.location.longitude());
+    }
 
-  static getCurrentDate(): string {
-    return new Date().toISOString().slice(0, 10);
-  }
+    static getCurrentDate(): string {
+        return new Date().toISOString().substring(0, 10);
+    }
 
-  static getRecentDate(days: number = 10): string {
-    return faker.date.recent({ days }).toISOString().slice(0, 10);
-  }
+    static getRecentDate(days: number = 10): string {
+        return faker.date.recent({ days }).toISOString().substring(0, 10);
+    }
 
-  static getFutureDate(years: number = 1): string {
-    return faker.date.future({ years }).toISOString().slice(0, 10);
-  }
+    static getFutureDate(years: number = 1): string {
+        return faker.date.future({ years }).toISOString().substring(0, 10);
+    }
 
-  static getPastDate(years: number = 1): string {
-    return faker.date.past({ years }).toISOString().slice(0, 10);
-  }
+    static getPastDate(years: number = 1): string {
+        return faker.date.past({ years }).toISOString().substring(0, 10);
+    }
 
-  static getProductName(): string {
-    return faker.commerce.productName();
-  }
+    static getProductName(): string {
+        return faker.commerce.productName();
+    }
 
-  static getProductDescription(): string {
-    return faker.commerce.productDescription();
-  }
+    static getProductDescription(): string {
+        return faker.commerce.productDescription();
+    }
 
-  static getProductPrice(): string {
-    return faker.commerce.price({ min: 1, max: 500, dec: 2 });
-  }
+    static getProductPrice(): string {
+        return faker.commerce.price({ min: 1, max: 500, dec: 2 });
+    }
 
-  static getDepartment(): string {
-    return faker.commerce.department();
-  }
+    static getDepartment(): string {
+        return faker.commerce.department();
+    }
 
-  static getImageUrl(): string {
-    return faker.image.url();
-  }
+    static getImageUrl(): string {
+        return faker.image.url();
+    }
 
-  static getNumber(): number {
-    return faker.number.int({ min: 1, max: 999 });
-  }
+    static getNumber(): number {
+        return faker.number.int({ min: 1, max: 999 });
+    }
 
-  static generateInvalidLoginPayload() {
-    return {
-      username: this.getUsername(),
-      password: this.getPassword(),
-    };
-  }
+    static generateInvalidLoginPayload() {
+        return {
+            username: RandomDataUtil.getUsername(),
+            password: RandomDataUtil.getPassword()
+        };
+    }
 
-  static generateProductPayload() {
-    return {
-      title: this.getProductName(),
-      price: Number(this.getProductPrice()),
-      description: this.getProductDescription(),
-      image: this.getImageUrl(),
-      category: this.getDepartment().toLowerCase(),
-    };
-  }
+    static generateProductPayload() {
+        return {
+            title: RandomDataUtil.getProductName(),
+            price: Number(RandomDataUtil.getProductPrice()),
+            description: RandomDataUtil.getProductDescription(),
+            image: RandomDataUtil.getImageUrl(),
+            category: RandomDataUtil.getDepartment().toLowerCase()
+        };
+    }
 
-  static generateUpdatedProductPayload() {
-    const product = this.generateProductPayload();
-    return {
-      ...product,
-      title: `Updated ${product.title}`,
-    };
-  }
+    static generateUpdatedProductPayload() {
+        const payload = RandomDataUtil.generateProductPayload();
+        return {
+            ...payload,
+            title: `Updated ${payload.title}`
+        };
+    }
 
-  static generateUserPayload() {
-    return {
-      email: this.getEmail(),
-      username: this.getUsername(),
-      password: this.getPassword(),
-      name: {
-        firstname: this.getFirstName(),
-        lastname: this.getLastName(),
-      },
-      address: {
-        city: this.getCity(),
-        street: this.getStreetAddress(),
-        number: this.getNumber(),
-        zipcode: this.getZipCode(),
-        geolocation: {
-          lat: this.getLatitude(),
-          long: this.getLongitude(),
-        },
-      },
-      phone: this.getPhoneNumber(),
-    };
-  }
+    static generateUserPayload() {
+        return {
+            email: RandomDataUtil.getEmail(),
+            username: RandomDataUtil.getUsername(),
+            password: RandomDataUtil.getPassword(),
+            name: {
+                firstname: RandomDataUtil.getFirstName(),
+                lastname: RandomDataUtil.getLastName()
+            },
+            address: {
+                city: RandomDataUtil.getCity(),
+                street: RandomDataUtil.getStreet(),
+                number: RandomDataUtil.getNumber(),
+                zipcode: RandomDataUtil.getZipCode(),
+                geolocation: {
+                    lat: RandomDataUtil.getLatitude(),
+                    long: RandomDataUtil.getLongitude()
+                }
+            },
+            phone: RandomDataUtil.getPhoneNumber()
+        };
+    }
 
-  static generateUserUpdatePayload() {
-    const user = this.generateUserPayload();
-    return {
-      ...user,
-      username: `updated-${user.username}`,
-    };
-  }
+    static generateUserUpdatePayload() {
+        const payload = RandomDataUtil.generateUserPayload();
+        return {
+            ...payload,
+            username: `updated-${payload.username}`
+        };
+    }
 
-  static generateCartPayload(userId: number) {
-    return {
-      userId,
-      date: this.getCurrentDate(),
-      products: [
-        {
-          productId: this.getNumber(),
-          quantity: faker.number.int({ min: 1, max: 10 }),
-        },
-      ],
-    };
-  }
+    static generateCartPayload(userId: number) {
+        return {
+            userId,
+            date: RandomDataUtil.getCurrentDate(),
+            products: [
+                {
+                    productId: RandomDataUtil.getNumber(),
+                    quantity: RandomDataUtil.getNumber()
+                }
+            ]
+        };
+    }
 
-  static generateUpdatedCartPayload(userId: number) {
-    return this.generateCartPayload(userId);
-  }
+    static generateUpdatedCartPayload(userId: number) {
+        return RandomDataUtil.generateCartPayload(userId);
+    }
 }

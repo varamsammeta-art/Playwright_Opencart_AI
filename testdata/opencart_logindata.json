@@ -1,8 +1,8 @@
 [
   {
     "testName": "Valid login",
-    "email": "playwright.login.29cbbac759624ff183eccac3347d6b72@example.com",
-    "password": "OpenCartTest!2026",
+    "email": "pavanol@xyz.com",
+    "password": "test@123",
     "expected": "success"
   },
   {

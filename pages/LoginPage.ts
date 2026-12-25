@@ -1,54 +1,40 @@
-import { Locator, Page } from "@playwright/test";
+import { Locator, Page } from '@playwright/test';
 
 export class LoginPage {
-  private readonly page: Page;
+    private readonly page: Page;
 
-  // Locators
-  private readonly emailField: Locator;
-  private readonly passwordField: Locator;
-  private readonly loginButton: Locator;
-  private readonly warning: Locator;
+    // Locators
+    private readonly heading: Locator;
+    private readonly emailInput: Locator;
+    private readonly passwordInput: Locator;
+    private readonly loginButton: Locator;
+    private readonly warningAlert: Locator;
 
-  constructor(page: Page) {
-    this.page = page;
+    constructor(page: Page) {
+        this.page = page;
 
-    // Initialize locators with CSS selectors
-    this.emailField = page.getByRole("textbox", { name: "E-Mail Address" });
-    this.passwordField = page.getByRole("textbox", { name: "Password" });
-    this.loginButton = page.getByRole("button", { name: "Login", exact: true });
-    this.warning = page.locator(".alert-danger");
-  }
-
-  /**
-   * Verifies that the customer login form is displayed.
-   * @returns True when the email field is visible.
-   */
-  async isLoginPageExists(): Promise<boolean> {
-    return this.emailField.isVisible();
-  }
-
-  /**
-   * Enters the supplied customer credentials and submits the login form.
-   * @param email - Customer email, which may be empty.
-   * @param password - Customer password, which may be empty.
-   */
-  async login(email: string, password: string): Promise<void> {
-    try {
-      await this.emailField.fill(email);
-      await this.passwordField.fill(password);
-      await this.loginButton.click();
-    } catch (error) {
-      console.log(`Error submitting customer login: ${error}`);
-      throw error;
+        // Initialize locators with CSS selectors
+        this.heading = page.getByRole('heading', { name: 'Returning Customer' });
+        this.emailInput = page.getByLabel('E-Mail Address');
+        this.passwordInput = page.getByLabel('Password');
+        this.loginButton = page.getByRole('button', { name: 'Login' });
+        this.warningAlert = page.locator('.alert-danger');
     }
-  }
 
-  /**
-   * Reads the visible OpenCart login warning.
-   * @returns The displayed warning text.
-   */
-  async getWarningMessage(): Promise<string> {
-    await this.warning.waitFor({ state: "visible" });
-    return (await this.warning.innerText()).trim();
-  }
+    /** Checks whether the login page is displayed. */
+    async isLoginPageVisible(): Promise<boolean> {
+        return await this.heading.isVisible();
+    }
+
+    /** Logs in with the supplied customer credentials. */
+    async login(email: string, password: string): Promise<void> {
+        await this.emailInput.fill(email);
+        await this.passwordInput.fill(password);
+        await this.loginButton.click();
+    }
+
+    /** Reads the authentication warning displayed after login. */
+    async getWarningText(): Promise<string> {
+        return await this.warningAlert.textContent() ?? '';
+    }
 }

@@ -10,15 +10,6 @@ This guide walks you step by step through setting up a complete automated testin
 
 The original instructions, commands, configuration values, and overall flow from the source document are preserved. The AI prompts have been refined for clarity, consistency, and better results when used with an AI coding agent.
 
-## How to Read This Document
-
-- **PROMPT** sections contain text you can copy and paste into your AI coding agent, such as Claude Code, GitHub Copilot, CommandCode, or OpenCode.
-- **Code** sections contain file contents or commands that you type or paste directly into your project.
-- **Note** sections call out important warnings or clarifications.
-- **Why this matters** sections explain the purpose behind a step so you understand not only how to do it, but why it is needed.
-
----
-
 # Glossary: Key Terms Used in This Guide
 
 If you're new to test automation, skim this section first. You can always come back to it as terms come up later in the guide.
@@ -110,10 +101,10 @@ npm install mysql2
 8. `playwright install` — downloads the actual browsers Playwright will control.
 9. `mysql2` — lets your tests connect to a MySQL database.
 
-Run the `env_setup.bat` file from the terminal.
+Run the `env_setup.bat` file from the t
+erminal.
 
-> **Note:** You only need to run `env_setup.bat` once per machine, or again later if new dependencies -
-pped to the list.
+> **Note:** You only need to run `env_setup.bat` once per machine, or again later if new dependencies are added to the list.
 
 ---
 
@@ -129,7 +120,6 @@ With the prerequisites installed, follow these 13 steps in order.
 ## Step 1 — Create the Project Folder Structure
 
 **Manual or Using Prompt**
-
 
 > **Why this matters:** A consistent folder structure keeps configuration, test data, page objects, and reports separated and easy to find as the project grows.
 

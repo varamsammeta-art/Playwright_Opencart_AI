@@ -1,79 +1,51 @@
-import { Locator, Page } from "@playwright/test";
-
-export type CartProductDetails = {
-  quantity: string;
-  unitPrice: string;
-  lineTotal: string;
-};
+import { Locator, Page } from '@playwright/test';
 
 export class CartPage {
-  private readonly page: Page;
+    private readonly page: Page;
 
-  // Locators
-  private readonly cartHeading: Locator;
-  private readonly grandTotalRow: Locator;
+    // Locators
+    private readonly heading: Locator;
+    private readonly cartRow: Locator;
+    private readonly unitPrice: Locator;
+    private readonly lineTotal: Locator;
 
-  constructor(page: Page) {
-    this.page = page;
+    constructor(page: Page) {
+        this.page = page;
 
-    // Initialize locators with CSS selectors
-    this.cartHeading = page.getByRole("heading", {
-      name: /^Shopping Cart/,
-    });
-    this.grandTotalRow = page
-      .getByRole("row")
-      .filter({ has: page.getByText("Total:", { exact: true }) });
-  }
+        // Initialize locators with CSS selectors
+        this.heading = page.getByRole('heading', { name: 'Shopping Cart', exact: false });
+        this.cartRow = page.locator('#content form table tbody tr');
+        this.unitPrice = this.cartRow.locator('td').nth(4);
+        this.lineTotal = this.cartRow.locator('td').nth(5);
+    }
 
-  /**
-   * Verifies that the shopping cart is displayed.
-   * @returns True when the cart heading is visible.
-   */
-  async isShoppingCartPageDisplayed(): Promise<boolean> {
-    return this.cartHeading.isVisible();
-  }
+    /** Checks whether the shopping cart page is displayed. */
+    async isCartVisible(): Promise<boolean> {
+        return await this.heading.isVisible();
+    }
 
-  /**
-   * Verifies that the expected product is in the shopping cart.
-   * @param productName - Expected cart product.
-   * @returns True when its cart row is visible.
-   */
-  async isProductInCart(productName: string): Promise<boolean> {
-    return this.productRow(productName).isVisible();
-  }
+    /** Checks whether the named product is present in the cart. */
+    async hasProduct(productName: string): Promise<boolean> {
+        return await this.cartRow.filter({ hasText: productName }).count() > 0;
+    }
 
-  /**
-   * Reads the requested product's cart quantity and prices.
-   * @param productName - Product row to inspect.
-   * @returns The displayed quantity, unit price, and line total.
-   */
-  async getProductDetails(productName: string): Promise<CartProductDetails> {
-    const row = this.productRow(productName);
-    const cells = row.getByRole("cell");
+    /** Reads the product quantity displayed in the cart. */
+    async getQuantity(): Promise<string> {
+        return await this.cartRow.locator('input[type="text"]').inputValue();
+    }
 
-    return {
-      quantity: await row.getByRole("textbox").inputValue(),
-      unitPrice: (await cells.nth(4).innerText()).trim(),
-      lineTotal: (await cells.nth(5).innerText()).trim(),
-    };
-  }
+    /** Reads the unit price displayed in the cart. */
+    async getUnitPrice(): Promise<string> {
+        return (await this.unitPrice.textContent())?.trim() ?? '';
+    }
 
-  /**
-   * Reads the displayed grand total.
-   * @returns Cart grand total text.
-   */
-  async getGrandTotal(): Promise<string> {
-    return (await this.grandTotalRow.getByRole("cell").nth(1).innerText()).trim();
-  }
+    /** Reads the product line total displayed in the cart. */
+    async getLineTotal(): Promise<string> {
+        return (await this.lineTotal.textContent())?.trim() ?? '';
+    }
 
-  private productRow(productName: string): Locator {
-    return this.page
-      .getByRole("row")
-      .filter({
-        has: this.page.getByRole("link", {
-          name: productName,
-          exact: true,
-        }),
-      });
-  }
+    /** Reads the cart total table as visible text. */
+    async getTotalsText(): Promise<string> {
+        return (await this.page.locator('#content table').last().textContent())?.replace(/\s+/g, ' ').trim() ?? '';
+    }
 }

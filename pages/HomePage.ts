@@ -1,66 +1,60 @@
-import { Locator, Page } from "@playwright/test";
+import { Locator, Page } from '@playwright/test';
 
 export class HomePage {
-  private readonly page: Page;
+    private readonly page: Page;
 
-  // Locators
-  private readonly accountMenu: Locator;
-  private readonly accountNavigation: Locator;
-  private readonly searchField: Locator;
-  private readonly shoppingCartLink: Locator;
+    // Locators
+    private readonly myAccountLink: Locator;
+    private readonly registerLink: Locator;
+    private readonly loginLink: Locator;
+    private readonly logoutLink: Locator;
+    private readonly searchInput: Locator;
+    private readonly searchButton: Locator;
 
-  constructor(page: Page) {
-    this.page = page;
+    constructor(page: Page) {
+        this.page = page;
 
-    // Initialize locators with CSS selectors
-    this.accountMenu = page
-      .getByRole("navigation")
-      .getByRole("link", { name: /My Account/ });
-    this.accountNavigation = page.getByRole("navigation");
-    this.searchField = page.getByRole("textbox", { name: "Search" });
-    this.shoppingCartLink = page
-      .getByRole("navigation")
-      .getByRole("link", { name: /Shopping Cart/ });
-  }
+        // Initialize locators with CSS selectors
+        this.myAccountLink = page.locator('#top-links a[href*="route=account/account"]');
+        this.registerLink = page.locator('#top-links a[href*="route=account/register"]');
+        this.loginLink = page.locator('#top-links a[href*="route=account/login"]');
+        this.logoutLink = page.locator('#top-links a[href*="route=account/logout"]');
+        this.searchInput = page.locator('input[name="search"]');
+        this.searchButton = page.locator('#search button');
+    }
 
-  /**
-   * Opens the My Account menu.
-   */
-  async clickMyAccount(): Promise<void> {
-    await this.accountMenu.click();
-  }
+    /** Opens the application home page. */
+    async open(): Promise<void> {
+        await this.page.goto(process.env.WEB_APP_URL || 'http://localhost/opencart/upload/');
+    }
 
-  /**
-   * Opens the customer login page from the account menu.
-   */
-  async clickLogin(): Promise<void> {
-    await this.accountNavigation
-      .getByRole("link", { name: "Login", exact: true })
-      .click();
-  }
+    /** Navigates to the registration page. */
+    async clickRegister(): Promise<void> {
+        await this.myAccountLink.click();
+        await this.registerLink.click();
+    }
 
-  /**
-   * Opens the customer registration page from the account menu.
-   */
-  async clickRegister(): Promise<void> {
-    await this.accountNavigation
-      .getByRole("link", { name: "Register", exact: true })
-      .click();
-  }
+    /** Navigates to the login page. */
+    async clickLogin(): Promise<void> {
+        await this.myAccountLink.click();
+        await this.loginLink.click();
+    }
 
-  /**
-   * Searches the catalog for a product.
-   * @param productName - Product to search for.
-   */
-  async searchForProduct(productName: string): Promise<void> {
-    await this.searchField.fill(productName);
-    await this.searchField.press("Enter");
-  }
+    /** Logs out from the top-account menu when that option is available. */
+    async clickLogout(): Promise<void> {
+        await this.myAccountLink.click();
+        await this.logoutLink.click();
+    }
 
-  /**
-   * Opens the shopping cart.
-   */
-  async openShoppingCart(): Promise<void> {
-    await this.shoppingCartLink.click();
-  }
+    /** Searches for a product from the main search field. */
+    async search(productName: string): Promise<void> {
+        await this.searchInput.fill(productName);
+        await this.searchButton.click();
+    }
+
+    /** Checks whether authenticated account options are visible. */
+    async isLogoutVisible(): Promise<boolean> {
+        await this.myAccountLink.click();
+        return await this.logoutLink.isVisible();
+    }
 }

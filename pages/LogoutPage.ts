@@ -1,38 +1,27 @@
-import { Locator, Page } from "@playwright/test";
+import { Locator, Page } from '@playwright/test';
 
 export class LogoutPage {
-  private readonly page: Page;
+    private readonly page: Page;
 
-  // Locators
-  private readonly logoutHeading: Locator;
-  private readonly continueLink: Locator;
+    // Locators
+    private readonly heading: Locator;
+    private readonly continueLink: Locator;
 
-  constructor(page: Page) {
-    this.page = page;
+    constructor(page: Page) {
+        this.page = page;
 
-    // Initialize locators with CSS selectors
-    this.logoutHeading = page.getByRole("heading", {
-      name: "Account Logout",
-      exact: true,
-    });
-    this.continueLink = page.getByRole("link", {
-      name: "Continue",
-      exact: true,
-    });
-  }
+        // Initialize locators with CSS selectors
+        this.heading = page.getByRole('heading', { name: 'Account Logout' });
+        this.continueLink = page.getByRole('link', { name: 'Continue' });
+    }
 
-  /**
-   * Verifies that the logout confirmation page is displayed.
-   * @returns True when its heading is visible.
-   */
-  async isLogoutConfirmationDisplayed(): Promise<boolean> {
-    return this.logoutHeading.isVisible();
-  }
+    /** Checks whether the logout confirmation page is displayed. */
+    async isLogoutPageVisible(): Promise<boolean> {
+        return await this.heading.isVisible();
+    }
 
-  /**
-   * Returns from the logout confirmation to the storefront.
-   */
-  async clickContinue(): Promise<void> {
-    await this.continueLink.click();
-  }
+    /** Continues to the application home page. */
+    async clickContinue(): Promise<void> {
+        await this.continueLink.click();
+    }
 }

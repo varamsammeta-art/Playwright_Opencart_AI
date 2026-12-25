@@ -66,6 +66,53 @@ interface SuiteStats {
     flaky: number;
 }
 
+/* ========== DASHBOARD / CHART DATA INTERFACES ========== */
+
+interface StatusCounts {
+    passed: number;
+    failed: number;
+    skipped: number;
+    timedOut: number;
+    broken: number;   // always 0 today - TestData has no 'broken' status yet
+    unknown: number;  // always 0 today - reserved for future/unmapped statuses
+}
+
+interface SeverityStatusCounts {
+    passed: number;
+    failed: number;
+    skipped: number;
+    broken: number;
+}
+
+interface SeverityCounts {
+    blocker: SeverityStatusCounts;
+    critical: SeverityStatusCounts;
+    normal: SeverityStatusCounts;
+    minor: SeverityStatusCounts;
+    trivial: SeverityStatusCounts;
+}
+
+interface DurationBucket {
+    label: string;
+    count: number;
+}
+
+interface DurationTrendPoint {
+    order: number;
+    duration: number; // seconds
+    title: string;
+}
+
+interface ChartData {
+    status: StatusCounts;
+    passRate: number;
+    severity: SeverityCounts;
+    durationBuckets: DurationBucket[];
+    durationTrend: DurationTrendPoint[];
+}
+
+type SeverityKey = keyof SeverityCounts;
+
 class CustomReporter implements Reporter {
     private testResults: TestData[] = [];
     private fileGroups: Map<string, FileGroup> = new Map();
@@ -91,7 +138,7 @@ class CustomReporter implements Reporter {
         const totalTests = suite.allTests().length;
 
         console.log('\n╔════════════════════════════════════════════════════════════════╗');
-        console.log('║        🎭 PLAYWRIGHT AUTOMATION - REAL-TIME REPORT         ║');
+        console.log('║        🎭 PLAYWRIGHT AUTOMATION - OPENCART         ║');
         console.log('╠════════════════════════════════════════════════════════════════╣');
         console.log(`║  📅 Started: ${this.startTime.toLocaleString().padEnd(47)}║`);
         console.log(`║  📊 Total Tests: ${String(totalTests).padEnd(44)}║`);
@@ -445,6 +492,335 @@ class CustomReporter implements Reporter {
         return `${remainingSeconds}s`;
     }
 
+    /* ========== DASHBOARD / CHART HELPER METHODS ========== */
+
+    /**
+     * Determines a test's severity from its @tags (e.g. '@blocker', '@critical').
+     * Defaults to 'normal' when no recognized severity tag is present.
+     */
+    private getSeverityFromTags(tags: string[]): SeverityKey {
+        const known: SeverityKey[] = ['blocker', 'critical', 'normal', 'minor', 'trivial'];
+        for (const tag of tags || []) {
+            const normalized = tag.replace('@', '').trim().toLowerCase();
+            if ((known as string[]).includes(normalized)) {
+                return normalized as SeverityKey;
+            }
+        }
+        return 'normal';
+    }
+
+    /**
+     * Computes all chart data directly from `this.testResults`.
+     * This is the single source of truth injected into the HTML as JSON -
+     * no chart-specific data structures are duplicated elsewhere.
+     */
+    private getChartData(): ChartData {
+        const status: StatusCounts = {
+            passed: 0, failed: 0, skipped: 0, timedOut: 0, broken: 0, unknown: 0,
+        };
+
+        const severity: SeverityCounts = {
+            blocker: { passed: 0, failed: 0, skipped: 0, broken: 0 },
+            critical: { passed: 0, failed: 0, skipped: 0, broken: 0 },
+            normal: { passed: 0, failed: 0, skipped: 0, broken: 0 },
+            minor: { passed: 0, failed: 0, skipped: 0, broken: 0 },
+            trivial: { passed: 0, failed: 0, skipped: 0, broken: 0 },
+        };
+
+        const bucketDefs = [
+            { label: '0-5s', min: 0, max: 5 },
+            { label: '5-10s', min: 5, max: 10 },
+            { label: '10-15s', min: 10, max: 15 },
+            { label: '15-20s', min: 15, max: 20 },
+            { label: '20-25s', min: 20, max: 25 },
+            { label: '25-30s', min: 25, max: 30 },
+            { label: '30-35s', min: 30, max: 35 },
+            { label: '35-40s', min: 35, max: 40 },
+            { label: '40s+', min: 40, max: Infinity },
+        ];
+        const durationBuckets: DurationBucket[] = bucketDefs.map((b) => ({ label: b.label, count: 0 }));
+        const durationTrend: DurationTrendPoint[] = [];
+
+        this.testResults.forEach((test, index) => {
+            // ---- Status counts ----
+            if (test.status === 'passed') status.passed++;
+            else if (test.status === 'failed') status.failed++;
+            else if (test.status === 'skipped') status.skipped++;
+            else if (test.status === 'timedOut') status.timedOut++;
+            // 'broken' / 'unknown' stay at 0 unless TestData.status is extended later.
+
+            // ---- Severity counts (grouped bar chart uses passed/failed/skipped/broken) ----
+            const sevKey = this.getSeverityFromTags(test.tags);
+            const sevBucket = severity[sevKey];
+            if (test.status === 'passed') sevBucket.passed++;
+            // timedOut is folded into 'failed' for severity grouping purposes
+            else if (test.status === 'failed' || test.status === 'timedOut') sevBucket.failed++;
+            else if (test.status === 'skipped') sevBucket.skipped++;
+
+            // ---- Duration histogram (seconds) ----
+            const seconds = test.duration / 1000;
+            const bucketDef =
+                bucketDefs.find((b) => seconds >= b.min && seconds < b.max) || bucketDefs[bucketDefs.length - 1];
+            const histBucket = durationBuckets.find((d) => d.label === bucketDef.label);
+            if (histBucket) histBucket.count++;
+
+            // ---- Duration trend (execution order) ----
+            durationTrend.push({
+                order: index + 1,
+                duration: Number(seconds.toFixed(2)),
+                title: test.title,
+            });
+        });
+
+        const total = this.testResults.length;
+        const passRate = total > 0 ? Math.round((status.passed / total) * 100) : 0;
+
+        return { status, passRate, severity, durationBuckets, durationTrend };
+    }
+
+    /**
+     * Renders the 2x2 dashboard grid (Status / Severity / Duration / Duration Trend).
+     * Placed after the meta/summary section and before the filters, per requirements.
+     * Also injects the computed chart data as JSON for the client-side charts to consume.
+     */
+    private generateDashboard(): string {
+        const chartData = this.getChartData();
+
+        return `
+        <!-- ========== ANALYTICS DASHBOARD ========== -->
+        <div class="dashboard-grid">
+            <div class="dashboard-card">
+                <h3 class="dashboard-card-title">Status</h3>
+                <div class="chart-container chart-container-doughnut">
+                    <canvas id="statusChart"></canvas>
+                    <div id="statusChartCenter" class="chart-center-text">
+                        <div class="chart-center-value">${chartData.passRate}%</div>
+                        <div class="chart-center-label">Pass Rate</div>
+                    </div>
+                </div>
+            </div>
+            <div class="dashboard-card">
+                <h3 class="dashboard-card-title">Severity</h3>
+                <div class="chart-container">
+                    <canvas id="severityChart"></canvas>
+                </div>
+            </div>
+            <div class="dashboard-card">
+                <h3 class="dashboard-card-title">Duration</h3>
+                <div class="chart-container">
+                    <canvas id="durationChart"></canvas>
+                </div>
+            </div>
+            <div class="dashboard-card">
+                <h3 class="dashboard-card-title">Duration Trend</h3>
+                <div class="chart-container">
+                    <canvas id="trendChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <script>
+            // Single source of truth for all dashboard charts (computed server-side
+            // in getChartData() from this.testResults - never duplicated client-side).
+            const chartData = ${JSON.stringify(chartData)};
+        </script>`;
+    }
+
+    /** Client-side renderer for the Status doughnut chart. */
+    private generateStatusChart(): string {
+        return `
+        function renderStatusChart() {
+            const ctx = document.getElementById('statusChart');
+            if (!ctx || typeof chartData === 'undefined') return;
+            if (chartInstances.status) chartInstances.status.destroy();
+
+            const s = chartData.status;
+            chartInstances.status = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Passed', 'Failed', 'Skipped', 'TimedOut', 'Broken', 'Unknown'],
+                    datasets: [{
+                        data: [s.passed, s.failed, s.skipped, s.timedOut, s.broken, s.unknown],
+                        backgroundColor: ['#4CAF50', '#FF5252', '#90A4AE', '#FF7043', '#FFD54F', '#AB47BC'],
+                        borderWidth: 0,
+                    }],
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    cutout: '70%',
+                    plugins: {
+                        legend: { position: 'right', labels: { color: '#E0E0E0', padding: 16, font: { size: 13 } } },
+                        tooltip: { enabled: true },
+                    },
+                },
+            });
+
+            const centerValueEl = document.querySelector('#statusChartCenter .chart-center-value');
+            if (centerValueEl) centerValueEl.textContent = chartData.passRate + '%';
+        }
+        `;
+    }
+
+    /** Client-side renderer for the Severity grouped bar chart. */
+    private generateSeverityChart(): string {
+        return `
+        function renderSeverityChart() {
+            const ctx = document.getElementById('severityChart');
+            if (!ctx || typeof chartData === 'undefined') return;
+            if (chartInstances.severity) chartInstances.severity.destroy();
+
+            const sev = chartData.severity;
+            const labels = ['blocker', 'critical', 'normal', 'minor', 'trivial'];
+
+            chartInstances.severity = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [
+                        { label: 'Passed', data: labels.map(l => sev[l].passed), backgroundColor: '#4CAF50' },
+                        { label: 'Failed', data: labels.map(l => sev[l].failed), backgroundColor: '#FF5252' },
+                        { label: 'Skipped', data: labels.map(l => sev[l].skipped), backgroundColor: '#90A4AE' },
+                        { label: 'Broken', data: labels.map(l => sev[l].broken), backgroundColor: '#FFD54F' },
+                    ],
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        x: { ticks: { color: '#E0E0E0' }, grid: { color: 'rgba(255,255,255,0.05)' } },
+                        y: { beginAtZero: true, ticks: { color: '#E0E0E0', precision: 0 }, grid: { color: 'rgba(255,255,255,0.05)' } },
+                    },
+                    plugins: {
+                        legend: { position: 'top', labels: { color: '#E0E0E0' } },
+                        tooltip: { enabled: true },
+                    },
+                },
+            });
+        }
+        `;
+    }
+
+    /** Client-side renderer for the Duration histogram. */
+    private generateDurationChart(): string {
+        return `
+        function renderDurationChart() {
+            const ctx = document.getElementById('durationChart');
+            if (!ctx || typeof chartData === 'undefined') return;
+            if (chartInstances.duration) chartInstances.duration.destroy();
+
+            chartInstances.duration = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: chartData.durationBuckets.map(b => b.label),
+                    datasets: [{
+                        label: 'Tests',
+                        data: chartData.durationBuckets.map(b => b.count),
+                        backgroundColor: '#42A5F5',
+                        borderRadius: 4,
+                    }],
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        x: { ticks: { color: '#E0E0E0' }, grid: { display: false } },
+                        y: { beginAtZero: true, ticks: { color: '#E0E0E0', precision: 0 }, grid: { color: 'rgba(255,255,255,0.05)' } },
+                    },
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: { enabled: true },
+                    },
+                },
+            });
+        }
+        `;
+    }
+
+    /** Client-side renderer for the Duration Trend line chart. */
+    private generateTrendChart(): string {
+        return `
+        function renderTrendChart() {
+            const ctx = document.getElementById('trendChart');
+            if (!ctx || typeof chartData === 'undefined') return;
+            if (chartInstances.trend) chartInstances.trend.destroy();
+
+            chartInstances.trend = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: chartData.durationTrend.map(p => p.order),
+                    datasets: [{
+                        label: 'Duration (s)',
+                        data: chartData.durationTrend.map(p => p.duration),
+                        borderColor: '#42A5F5',
+                        backgroundColor: 'rgba(66, 165, 245, 0.15)',
+                        tension: 0.4,
+                        fill: true,
+                        pointRadius: 3,
+                        pointBackgroundColor: '#42A5F5',
+                    }],
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        x: {
+                            title: { display: true, text: 'Execution Order', color: '#E0E0E0' },
+                            ticks: { color: '#E0E0E0' },
+                            grid: { display: false },
+                        },
+                        y: {
+                            title: { display: true, text: 'Duration (s)', color: '#E0E0E0' },
+                            beginAtZero: true,
+                            ticks: { color: '#E0E0E0' },
+                            grid: { color: 'rgba(255,255,255,0.05)' },
+                        },
+                    },
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            enabled: true,
+                            callbacks: {
+                                title: (items) => 'Test #' + items[0].label,
+                                label: (item) => chartData.durationTrend[item.dataIndex].title + ': ' + item.parsed.y + 's',
+                            },
+                        },
+                    },
+                },
+            });
+        }
+        `;
+    }
+
+    /**
+     * Combines the four chart renderers into one script block and wires them up
+     * to run after DOMContentLoaded. Chart instances are tracked in `chartInstances`
+     * and destroyed before recreation so live-report refreshes never leak or
+     * duplicate charts.
+     */
+    private generateCharts(): string {
+        return `
+        // Tracks active Chart.js instances so they can be destroyed before re-render
+        // (prevents duplicate charts / memory leaks on live-report refresh).
+        const chartInstances = { status: null, severity: null, duration: null, trend: null };
+
+        ${this.generateStatusChart()}
+        ${this.generateSeverityChart()}
+        ${this.generateDurationChart()}
+        ${this.generateTrendChart()}
+
+        function renderAllCharts() {
+            if (typeof Chart === 'undefined' || typeof chartData === 'undefined') return;
+            renderStatusChart();
+            renderSeverityChart();
+            renderDurationChart();
+            renderTrendChart();
+        }
+
+        document.addEventListener('DOMContentLoaded', renderAllCharts);
+        `;
+    }
+
     private formatVideoTime(ms: number): string {
         const totalSeconds = Math.floor(ms / 1000);
         const minutes = Math.floor(totalSeconds / 60);
@@ -654,6 +1030,7 @@ class CustomReporter implements Reporter {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Custom Playwright Report</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <style>
         ${this.getStyles()}
     </style>
@@ -666,6 +1043,7 @@ class CustomReporter implements Reporter {
 
     <div class="container">
         ${this.generateMetaSection(browserName, platform)}
+        ${this.generateDashboard()}
         ${this.generateSuiteStatus()}
         ${this.generateRunStatus()}
         ${this.generateFilters()}
@@ -1855,6 +2233,76 @@ class CustomReporter implements Reporter {
             .test-table th { white-space: normal; }
             .test-name-link { white-space: normal; }
         }
+
+        /* ========== ANALYTICS DASHBOARD ========== */
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        .dashboard-card {
+            background: #20252E;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 12px;
+            padding: 20px;
+            height: 350px;
+            display: flex;
+            flex-direction: column;
+            box-shadow: var(--shadow);
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        .dashboard-card:hover {
+            box-shadow: var(--shadow-lg);
+        }
+        .dashboard-card-title {
+            color: #E8EAED;
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 16px;
+            flex-shrink: 0;
+        }
+        .chart-container {
+            position: relative;
+            flex: 1;
+            min-height: 0;
+        }
+        .chart-container-doughnut {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .chart-container canvas {
+            max-width: 100%;
+            max-height: 100%;
+        }
+        .chart-center-text {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            text-align: center;
+            pointer-events: none;
+        }
+        .chart-center-value {
+            font-size: 28px;
+            font-weight: 700;
+            color: #FFFFFF;
+        }
+        .chart-center-label {
+            font-size: 13px;
+            color: #90A4AE;
+            margin-top: 4px;
+        }
+
+        /* Dashboard responsiveness: 2 cols desktop, 2 cols tablet, 1 col mobile */
+        @media (max-width: 992px) {
+            .dashboard-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        }
+        @media (max-width: 768px) {
+            .dashboard-grid { grid-template-columns: 1fr; }
+            .dashboard-card { height: 300px; }
+        }
         `;
     }
 
@@ -1998,6 +2446,8 @@ class CustomReporter implements Reporter {
                 }
             });
         });
+
+        ${this.generateCharts()}
         `;
     }
 }

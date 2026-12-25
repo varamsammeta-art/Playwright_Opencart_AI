@@ -1,86 +1,70 @@
-import { Locator, Page } from "@playwright/test";
+import { Locator, Page } from '@playwright/test';
 
-export type RegistrationData = {
-  firstName: string;
-  lastName: string;
-  email: string;
-  telephone: string;
-  password: string;
-};
+export interface RegistrationData {
+    firstName: string;
+    lastName: string;
+    email: string;
+    telephone: string;
+    password: string;
+}
 
 export class RegisterPage {
-  private readonly page: Page;
+    private readonly page: Page;
 
-  // Locators
-  private readonly firstNameField: Locator;
-  private readonly lastNameField: Locator;
-  private readonly emailField: Locator;
-  private readonly telephoneField: Locator;
-  private readonly passwordField: Locator;
-  private readonly passwordConfirmationField: Locator;
-  private readonly privacyPolicyCheckbox: Locator;
-  private readonly continueButton: Locator;
-  private readonly registrationHeading: Locator;
-  private readonly successHeading: Locator;
+    // Locators
+    private readonly heading: Locator;
+    private readonly firstName: Locator;
+    private readonly lastName: Locator;
+    private readonly email: Locator;
+    private readonly telephone: Locator;
+    private readonly password: Locator;
+    private readonly passwordConfirm: Locator;
+    private readonly privacyPolicy: Locator;
+    private readonly continueButton: Locator;
+    private readonly successHeading: Locator;
+    private readonly accountLink: Locator;
 
-  constructor(page: Page) {
-    this.page = page;
+    constructor(page: Page) {
+        this.page = page;
 
-    // Initialize locators with CSS selectors
-    this.firstNameField = page.getByPlaceholder("First Name");
-    this.lastNameField = page.getByPlaceholder("Last Name");
-    this.emailField = page.getByPlaceholder("E-Mail");
-    this.telephoneField = page.getByPlaceholder("Telephone");
-    this.passwordField = page.getByPlaceholder("Password", { exact: true });
-    this.passwordConfirmationField = page.getByPlaceholder("Password Confirm");
-    this.privacyPolicyCheckbox = page.getByRole("checkbox");
-    this.continueButton = page.getByRole("button", {
-      name: "Continue",
-      exact: true,
-    });
-    this.registrationHeading = page.getByRole("heading", {
-      name: "Register Account",
-      exact: true,
-    });
-    this.successHeading = page.getByRole("heading", {
-      name: "Your Account Has Been Created!",
-      exact: true,
-    });
-  }
-
-  /**
-   * Verifies that the registration page is displayed.
-   * @returns True when the registration heading is visible.
-   */
-  async isRegistrationPageExists(): Promise<boolean> {
-    return this.registrationHeading.isVisible();
-  }
-
-  /**
-   * Completes and submits the customer registration form.
-   * @param data - Customer details to register.
-   */
-  async completeRegistration(data: RegistrationData): Promise<void> {
-    try {
-      await this.firstNameField.fill(data.firstName);
-      await this.lastNameField.fill(data.lastName);
-      await this.emailField.fill(data.email);
-      await this.telephoneField.fill(data.telephone);
-      await this.passwordField.fill(data.password);
-      await this.passwordConfirmationField.fill(data.password);
-      await this.privacyPolicyCheckbox.check();
-      await this.continueButton.click();
-    } catch (error) {
-      console.log(`Error completing customer registration: ${error}`);
-      throw error;
+        // Initialize locators with CSS selectors
+        this.heading = page.getByRole('heading', { name: 'Register Account' });
+        this.firstName = page.getByPlaceholder('First Name');
+        this.lastName = page.getByPlaceholder('Last Name');
+        this.email = page.getByPlaceholder('E-Mail');
+        this.telephone = page.getByPlaceholder('Telephone');
+        this.password = page.getByPlaceholder('Password', { exact: true });
+        this.passwordConfirm = page.getByPlaceholder('Password Confirm');
+        this.privacyPolicy = page.locator('input[name="agree"]');
+        this.continueButton = page.getByRole('button', { name: 'Continue' });
+        this.successHeading = page.getByRole('heading', { name: 'Your Account Has Been Created!' });
+        this.accountLink = page.locator('#column-right a[href*="route=account/account"]');
     }
-  }
 
-  /**
-   * Verifies that registration succeeded.
-   * @returns True when the account-created heading is visible.
-   */
-  async isRegistrationSuccessDisplayed(): Promise<boolean> {
-    return this.successHeading.isVisible();
-  }
+    /** Checks whether the registration form is displayed. */
+    async isRegistrationPageVisible(): Promise<boolean> {
+        return await this.heading.isVisible();
+    }
+
+    /** Completes the customer registration form. */
+    async completeRegistration(data: RegistrationData): Promise<void> {
+        await this.firstName.fill(data.firstName);
+        await this.lastName.fill(data.lastName);
+        await this.email.fill(data.email);
+        await this.telephone.fill(data.telephone);
+        await this.password.fill(data.password);
+        await this.passwordConfirm.fill(data.password);
+        await this.privacyPolicy.check();
+        await this.continueButton.click();
+    }
+
+    /** Checks whether the account-created confirmation is visible. */
+    async isSuccessVisible(): Promise<boolean> {
+        return await this.successHeading.isVisible();
+    }
+
+    /** Checks whether account navigation is available after registration. */
+    async isAccountNavigationVisible(): Promise<boolean> {
+        return await this.accountLink.isVisible();
+    }
 }
