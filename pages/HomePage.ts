@@ -25,7 +25,7 @@ export class HomePage {
 
     /** Opens the application home page. */
     async open(): Promise<void> {
-        await this.page.goto(process.env.WEB_APP_URL || 'http://localhost/opencart/upload/');
+        await this.page.goto(process.env.WEB_APP_URL || 'https://tutorialsninja.com/demo/');
     }
 
     /** Navigates to the registration page. */

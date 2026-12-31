@@ -1,6 +1,34 @@
-<testsuites id="" name="" tests="1" failures="0" skipped="0" errors="0" time="14.878216">
-<testsuite name="db\registered-customer-ui-admin-db.spec.ts" timestamp="2026-12-17T14:29:39.938Z" hostname="chromium" tests="1" failures="0" skipped="0" time="8.951" errors="0">
-<testcase name="New customer is consistent in frontend, Admin, and MySQL @master @regression @db @end-to-end" classname="db\registered-customer-ui-admin-db.spec.ts" time="8.951">
+<testsuites id="" name="" tests="12" failures="0" skipped="0" errors="0" time="89.366887">
+<testsuite name="web\opencart-flows.spec.ts" timestamp="2026-12-31T08:37:49.930Z" hostname="chromium" tests="7" failures="0" skipped="0" time="52.541" errors="0">
+<testcase name="Customer registration completes successfully @master @sanity @regression @web" classname="web\opencart-flows.spec.ts" time="15.164">
+<system-out>
+<![CDATA[✅ Registered customer: playwright.1798706281152@example.com
+]]>
+</system-out>
+</testcase>
+<testcase name="Valid customer login reaches My Account @master @sanity @regression @web" classname="web\opencart-flows.spec.ts" time="7.37">
+</testcase>
+<testcase name="Invalid customer login is rejected @master @sanity @regression @web" classname="web\opencart-flows.spec.ts" time="3.067">
+</testcase>
+<testcase name="Customer logout completes successfully @master @sanity @regression @web" classname="web\opencart-flows.spec.ts" time="6.008">
+</testcase>
+<testcase name="Product search returns the expected product @master @sanity @regression @web" classname="web\opencart-flows.spec.ts" time="1.951">
+</testcase>
+<testcase name="Selected product is added to the cart with the expected quantity @master @sanity @regression @web" classname="web\opencart-flows.spec.ts" time="2.723">
+</testcase>
+<testcase name="Complete registration, re-login, search, and cart journey succeeds @master @sanity @regression @end-to-end @web" classname="web\opencart-flows.spec.ts" time="16.258">
+</testcase>
+</testsuite>
+<testsuite name="web\opencart-login-data-driven.spec.ts" timestamp="2026-12-31T08:37:49.930Z" hostname="chromium" tests="5" failures="0" skipped="0" time="33.315" errors="0">
+<testcase name="Valid login row 1 @master @sanity @datadriven @web" classname="web\opencart-login-data-driven.spec.ts" time="11.843">
+</testcase>
+<testcase name="Invalid login row 2 @master @sanity @datadriven @web" classname="web\opencart-login-data-driven.spec.ts" time="3.429">
+</testcase>
+<testcase name="Invalid login row 3 @master @sanity @datadriven @web" classname="web\opencart-login-data-driven.spec.ts" time="10.374">
+</testcase>
+<testcase name="Invalid login row 4 @master @sanity @datadriven @web" classname="web\opencart-login-data-driven.spec.ts" time="4.17">
+</testcase>
+<testcase name="Invalid login row 5 @master @sanity @datadriven @web" classname="web\opencart-login-data-driven.spec.ts" time="3.499">
 </testcase>
 </testsuite>
 </testsuites>

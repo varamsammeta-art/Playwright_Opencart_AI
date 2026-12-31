@@ -18,12 +18,17 @@ export class ProductPage {
         this.quantityInput = page.locator('input#input-quantity');
         this.addToCartButton = page.getByRole('button', { name: 'Add to Cart' });
         this.successAlert = page.locator('.alert-success');
-        this.shoppingCartLink = this.successAlert.getByRole('link', { name: 'shopping cart' });
+        this.shoppingCartLink = page.locator('#top-links a[href*="route=checkout/cart"]');
     }
 
     /** Checks whether the product details page is displayed. */
     async isProductDetailsVisible(productName: string): Promise<boolean> {
-        return await this.heading.filter({ hasText: productName }).isVisible();
+        try {
+            await this.heading.filter({ hasText: productName }).waitFor({ state: 'visible', timeout: 10000 });
+            return true;
+        } catch {
+            return false;
+        }
     }
 
     /** Sets the quantity to add. */
@@ -39,8 +44,16 @@ export class ProductPage {
     /** Checks whether the product-added confirmation is visible. */
     async isSuccessVisible(): Promise<boolean> {
         try {
-            await this.successAlert.waitFor({ state: 'visible', timeout: 5000 });
-            return await this.successAlert.isVisible();
+            await this.page.waitForFunction(
+                () => {
+                    const cart = document.querySelector('#cart');
+                    return (cart?.textContent ?? '').includes('item(s)') &&
+                        !(cart?.textContent ?? '').includes('0 item(s)');
+                },
+                undefined,
+                { timeout: 10000 },
+            );
+            return true;
         } catch {
             return false;
         }

@@ -43,7 +43,12 @@ export class RegisterPage {
 
     /** Checks whether the registration form is displayed. */
     async isRegistrationPageVisible(): Promise<boolean> {
-        return await this.heading.isVisible();
+        try {
+            await this.heading.waitFor({ state: 'visible', timeout: 10000 });
+            return true;
+        } catch {
+            return false;
+        }
     }
 
     /** Completes the customer registration form. */

@@ -11,9 +11,12 @@ import { CartPage } from '../pages/CartPage';
 import { AdminLoginPage } from '../pages/AdminLoginPage';
 import { AdminCustomerPage } from '../pages/AdminCustomerPage';
 
-dotenv.config();
+dotenv.config({
+    path: ['.env', '.env.sample', 'docs/.env'],
+    override: false,
+});
 
-const APP_URL = process.env.WEB_APP_URL || 'http://localhost/opencart/upload/';
+const APP_URL = process.env.WEB_APP_URL || 'https://tutorialsninja.com/demo/';
 
 type PageFixtures = {
     homePage: HomePage;
